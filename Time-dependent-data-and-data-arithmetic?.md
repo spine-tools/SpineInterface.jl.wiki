@@ -90,7 +90,7 @@ The more I thought about it, the more `TimeSeries` and `TimePattern` started to 
 
 To me, it would seem that generic time-dependent data requires the following "fields" of information in order to account for the three points I raised in the previous section:
 
-1. **Timestamp-Value pairs:** Stores the actual "data". However, in a generic case, we want to assume as little as possible about both the timestamps and the values. I'll discuss the possibilities of different timestamps later.
+1. **Timestamp-Value pairs:** Stores the actual "data". However, in a generic case, we want to assume as little as possible about both the timestamps and the values. I'll discuss the possibilities of different timestamps in the next section.
 
 2. **Interpolation instructions:** How to sample data between the data points provided in point 1? Examples of different methods include:
     - `Error`: throws an error when any attempt to access data outside the provided timestamps is made. Default?
@@ -101,7 +101,8 @@ To me, it would seem that generic time-dependent data requires the following "fi
 3. **Extrapolation instructions:** How to sample data outside the data points provided in point 1? Examples include:
     - `Error`: throws an error when any attempt to access data outside the provided timestamps is made. Default?
     - `Constant`: uses a predefined constant value outside the data points.
-    - `Flat`: uses the first value before valid timestamps, and the latest value after the last valid timestamp.
+    - `Flat`: uses the first value before validn timestamps, and the latest value after the last valid timestamp.
+    - `Line`?: linear interpolation based on preceding slope ad infinitum.
     - `Cyclic`: reuses the data as if it repeats ad infinitum, starting from the beginning after the end and vice versa.
     - `Mirror`?: reuses the data, but starts backtracking from the end. *(Very niche applications, but I've seen this.)*
     - Others?
@@ -113,3 +114,34 @@ To me, it would seem that generic time-dependent data requires the following "fi
     - `Min/Max`: Returns the min/max value over the time period. *(Can be useful for e.g. reserves?)*
     - Others?
 
+As far as I can tell, time-dependent data with this information attached to it can handle pretty much any meaningful way to access it.
+
+However, aggregation combined with interpolation and extrapolation methods can become a nightmare, technically requiring numerically integrating over potentially more complicated methods.
+For the simpler interpolation/extrapolation methods, numerical integration can be avoided.
+
+
+## `TimeSeries`, `TimePatterns`, and the nature of timestamps...
+
+As I mentioned earlier, the full [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp with time-zone information is truly unambiguous when it comes to time, whereas everything else is ambiguous in at least some way.
+However, data rarely comes with time-zone information attached, and often information about e.g. the time-zone is irrelevant.
+Thus, for as generic as possible representation of time-dependent data, we should be able to handle even ambiguous timestamps.
+
+This is where the differences between `TimeSeries` and `TimePatterns` start to blur.
+Well, technically the difference already starts to blur with extrapolation methods like `Cyclic` and `Mirror`, explained in the previous section.
+E.g. an hourly pattern repeating each day could be defined with a day-long hourly `TimeSeries` with a `Cyclic` extrapolation method.
+However, `TimePatterns` can handle more: e.g. profiles repeating on certain weekdays or e.g. the first day of each month.
+
+**But here's the thing: both `TimePatterns` and `TimeSeries` can be defined using the same fields presented in the previous section, provided that a certain ambiguity is permitted in the timestamp.**
+E.g. by using timestamps without year/month information, one could define a profile for every day of each month, the missing year/month values would be interpreted more or less as "wildcards".
+Similarly, since ISO 8601 supports a week number and weekday notation as well, one could define profiles for specific weekdays regardless of year/month/day.
+
+When looking at things like this, a `TimeSeries` is nothing more than a less-ambiguous `TimePattern`.
+
+
+### Issues with ambiguous timestamps and interpolation/extrapolation
+
+Well, while it might sound nice on paper to have a generic time-dependent data container that can handle both the functionality of `TimeSeries` and `TimePattern`, I'm not sure if it's doable in practise.
+
+- Handling arbitrary ambiguous timestamps for arithmetic between time-dependent data objects like this could be a nightmare.
+
+- Caution has to be taken with interpreting ambiguous timestamps vs interpolation/extrapolation. E.g. if a hourly time-series omits minute and second information, the ambiguous timestamp would interpret them as wildcards, so that the same value should be used regardless of minute/second information. However, the interpolation method could be set to e.g. `Linear`. Technically, there is no conflict, since the ambiguous timestamp covers the minute/second data in between, and thus doesn't require interpolation. However, this might not be clear for users.
