@@ -143,6 +143,6 @@ When looking at things like this, a `TimeSeries` is nothing more than a less-amb
 Well, while it might sound nice on paper to have a generic time-dependent data container that can handle both the functionality of `TimeSeries` and `TimePattern`, I'm not sure if it's doable in practise.
 
 - Handling arbitrary ambiguous timestamps for arithmetic between time-dependent data objects like this could be a nightmare.
-    - The algorithm for the arithmetic should still work, though: merge & sort the timestamps, and sample values for the arithmetic. However, forming the set of necessary timestamps can get extremely tricky.
+    - The algorithm for the arithmetic should still work, though: merge & sort the timestamps, and sample values for the desired operation. However, forming the set of necessary timestamps can get extremely tricky.
 
 - Caution has to be taken with interpreting ambiguous timestamps vs interpolation/extrapolation. E.g. if a hourly time-series omits minute and second information, the ambiguous timestamp would interpret them as wildcards, so that the same value should be used regardless of minute/second information. However, the interpolation method could be set to e.g. `Linear`. Technically, there is no conflict, since the ambiguous timestamp covers the minute/second data in between, and thus doesn't require interpolation. However, this might not be clear for users.
