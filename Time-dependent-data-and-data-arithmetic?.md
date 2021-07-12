@@ -73,4 +73,43 @@ Regardless, the question of interpolation/extrapolation still stands from the pr
 
 # Re-imagining time-dependent data:
 
-TODO
+To me, time-dependent data has three key properties:
+
+1. **Time is continuous:** Thus, time-dependent data imperfectly depicts something happening continuously through time. As such, time-dependent data should support accessing the data **at any point in time**, not just at the predefined indices. However, handling this requires additional information about how to handle time inside/outside the provided data points.
+
+2. *Time can be sampled over time periods in addition to timestamps:* However, depending on the nature of the data, *how* the values should be aggregated.
+
+3. *Time can be expressed in annoyingly many different ways:* An explicit ISO 8601 timestamp with timezone information is probably the only truly unambiguous way of expressing time, but often data comes in ambiguous or repeating yearly/monthly/weekly/daily patterns. Furthermore, time can also be expressed relative to a desired point in time, although this is less often the case.
+
+As such, I feel like our current data types are missing key information about how to handle interpolation, extrapolation, and aggregation.
+Furthermore, we currently have the option to `repeat` a `TimeSeries`, which trespasses on the `TimePattern` territory.
+The more I thought about it, the more `TimeSeries` and `TimePattern` started to blur together.
+
+
+## What defines time-dependent data?
+
+To me, it would seem that generic time-dependent data requires the following "fields" of information in order to account for the three points I raised in the previous section:
+
+1. **Timestamp-Value pairs:** Stores the actual "data". However, in a generic case, we want to assume as little as possible about both the timestamps and the values. I'll discuss the possibilities of different timestamps later.
+
+2. **Interpolation instructions:** How to sample data between the data points provided in point 1? Examples of different methods include:
+    - `Error`: throws an error when any attempt to access data outside the provided timestamps is made. Default?
+    - `Flat`: uses the latest value. *(is there ever a need for interpolation using the next value instead?)*
+    - `Linear`: linear interpolation between the latest and the next value.
+    - Other?: There are probably a bazillion different methods for interpolation. 
+
+3. **Extrapolation instructions:** How to sample data outside the data points provided in point 1? Examples include:
+    - `Error`: throws an error when any attempt to access data outside the provided timestamps is made. Default?
+    - `Constant`: uses a predefined constant value outside the data points.
+    - `Flat`: uses the first value before valid timestamps, and the latest value after the last valid timestamp.
+    - `Cyclic`: reuses the data as if it repeats ad infinitum, starting from the beginning after the end and vice versa.
+    - `Mirror`?: reuses the data, but starts backtracking from the end. *(Very niche applications, but I've seen this.)*
+    - Others?
+
+4. **Aggregation instructions:** How to aggregate the data points when data is accessed with a time period instead of a timestamp?
+    - `Error`: throw an error when attempted. Default?
+    - `Mean`: calculates the mean value over the time period.
+    - `Sum`: Calculates the total accumulated value over the time period.
+    - `Min/Max`: Returns the min/max value over the time period. *(Can be useful for e.g. reserves?)*
+    - Others?
+
