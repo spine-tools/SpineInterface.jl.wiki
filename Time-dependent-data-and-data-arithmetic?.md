@@ -1,5 +1,7 @@
 I didn't know where we should put discussions like this, so I put it in the wiki for now.
-Let me *(Tasqu)* know if you think we should relocate my rant 😄 
+Let me *(Tasqu)* know if you think we should relocate my rant 😄
+
+Related to old issues [#44](https://github.com/Spine-project/SpineInterface.jl/issues/44) and [#52](https://github.com/Spine-project/SpineInterface.jl/issues/52).
 
 # The problem:
 
